@@ -60,7 +60,9 @@ internal sealed class BookmarkService
             if (imported != null && (imported.BookmarkBar.Count > 0 || imported.OtherBookmarks.Count > 0))
             {
                 Store = imported;
+                // 立即存成 PureClover 自己的书签文件；之后不再依赖 Clover 的数据（卸载 Clover 会把它删掉）
                 Save(notify: false);
+                LogService.Info($"已从旧版 Clover 导入书签：书签栏 {imported.BookmarkBar.Count} 项，其他书签 {imported.OtherBookmarks.Count} 项，保存到 {BookmarksPath}（文件存在：{File.Exists(BookmarksPath)}）");
                 return imported;
             }
         }
@@ -84,9 +86,18 @@ internal sealed class BookmarkService
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(BookmarksPath)!);
-            File.WriteAllText(BookmarksPath, JsonSerializer.Serialize(Store, JsonOpts), Encoding.UTF8);
+            // 先写临时文件再替换，替换时保留上一版为 .bak：写到一半断电或程序被结束也不会把书签写坏
+            string tmp = BookmarksPath + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(Store, JsonOpts), Encoding.UTF8);
+            if (File.Exists(BookmarksPath))
+                File.Replace(tmp, BookmarksPath, BookmarksPath + ".bak");
+            else
+                File.Move(tmp, BookmarksPath);
         }
-        catch { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            LogService.Error("保存书签失败", ex);
+        }
         if (notify) BookmarksChanged?.Invoke(this, EventArgs.Empty);
     }
 

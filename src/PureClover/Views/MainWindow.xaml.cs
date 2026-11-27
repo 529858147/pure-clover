@@ -486,8 +486,24 @@ public partial class MainWindow : Window
         };
     }
 
+    /// <summary>
+    /// 隐藏待命前按“启动时恢复上次标签”设置整理标签：不恢复时只留固定标签和一个新标签，
+    /// 被换掉的标签进入“最近关闭”，可以找回。在隐藏状态下完成，再次显示时已就绪。
+    /// </summary>
+    private void PrepareForReuse()
+    {
+        SearchResultsPopup.IsOpen = false;
+        if (_settingsService.Current.RestoreLastTabs) return;
+        if (IsSplit) ExitSplit();
+        var old = _tabs.Where(t => !t.IsPinned).ToList();
+        CreateTab(GetDefaultNewTabPath(), activate: true);
+        foreach (var t in old)
+            CloseTab(t);
+    }
+
     internal void BringToFront()
     {
+        if (!IsVisible) Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();
         NativeMethods.SetForegroundWindow(new WindowInteropHelper(this).Handle);
@@ -569,12 +585,20 @@ public partial class MainWindow : Window
 
     public void HandleExternalOpenRequest(string path)
     {
-        if (WindowState == WindowState.Minimized)
-            WindowState = WindowState.Normal;
-        Activate();
-        var hwnd = new WindowInteropHelper(this).Handle;
-        NativeMethods.SetForegroundWindow(hwnd);
+        if (!IsVisible)
+        {
+            // 后台隐藏待命的窗口：标签已在隐藏时准备好，直接显示；带路径（接管的系统窗口）时在新标签里打开该目录，
+            // 不恢复上次标签的设置下则直接用那个空白新标签打开
+            BringToFront();
+            if (!string.IsNullOrWhiteSpace(path))
+            {
+                if (_settingsService.Current.RestoreLastTabs) CreateTab(path, activate: true);
+                else NavigateActiveTab(path);
+            }
+            return;
+        }
 
+        BringToFront();
         string target = string.IsNullOrWhiteSpace(path) ? GetDefaultNewTabPath() : path;
         CreateTab(target, activate: true);
     }
@@ -2025,6 +2049,17 @@ public partial class MainWindow : Window
                 e.Cancel = true;
                 return;
             }
+        }
+
+        // 后台运行时关掉最后一个窗口：不销毁，隐藏待命。下次 Win+E 直接显示，不用重新创建窗口和文件视图，
+        // 也就不会出现先在默认位置出现、再跳回上次位置的闪动
+        if (!_app.IsExiting && _settingsService.Current.KeepRunningInBackground && _app.OpenWindows.Count == 1)
+        {
+            e.Cancel = true;
+            _app.OnWindowClosing(this);
+            Hide();
+            PrepareForReuse();
+            return;
         }
 
         _searchCts?.Cancel();

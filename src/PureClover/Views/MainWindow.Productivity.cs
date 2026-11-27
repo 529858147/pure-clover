@@ -117,7 +117,7 @@ public partial class MainWindow
         var items = new List<QuickJumpItem>();
 
         // 所有窗口里已打开的标签：回车直接切过去
-        foreach (var w in _app.OpenWindows)
+        foreach (var w in _app.OpenWindows.Where(w => w.IsVisible))
         {
             foreach (var t in w._tabs)
             {

@@ -104,7 +104,7 @@ public partial class SettingsWindow : Window
         ChkRestoreLastTabs.IsChecked = s.RestoreLastTabs;
         ChkCatchExplorer.IsChecked = s.CatchExplorerWindows;
         ChkRunAtStartup.IsChecked = StartupService.IsEnabled();
-        ChkWinE.IsChecked = WinEService.IsEnabled();
+        ChkWinE.IsChecked = s.TakeOverWinE || WinEService.IsEnabled();
         ChkKeepInBackground.IsChecked = s.KeepRunningInBackground;
         ChkShowTrayIcon.IsChecked = s.ShowTrayIcon;
         TxtDefaultPath.Text = s.DefaultNewTabPath;
@@ -362,7 +362,8 @@ public partial class SettingsWindow : Window
         StartupService.SetEnabled(s.RunAtStartup);
         try
         {
-            if (ChkWinE.IsChecked == true) WinEService.Enable();
+            s.TakeOverWinE = ChkWinE.IsChecked == true;
+            if (s.TakeOverWinE) WinEService.Enable();
             else WinEService.Disable();
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)

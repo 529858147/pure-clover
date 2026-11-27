@@ -11,9 +11,11 @@ public partial class App : Application
     private SingleInstanceService? _singleInstance;
     private ExplorerCatcherService? _catcherService;
     private TrayIconService? _tray;
+    private WinEKeyHook? _winEHook;
     private readonly List<MainWindow> _openWindows = new();
     private readonly DispatcherTimer _autoSaveTimer = new() { Interval = TimeSpan.FromSeconds(30) };
     private bool _isExiting;
+    internal bool IsExiting => _isExiting;
 
     internal SettingsService SettingsService { get; private set; } = null!;
     internal IconService IconService { get; private set; } = null!;
@@ -105,6 +107,13 @@ public partial class App : Application
         };
 
         SettingsService = new SettingsService();
+        // 旧版只看注册表；以注册表为准迁移一次用户意愿
+        if (WinEService.IsEnabled()) SettingsService.Current.TakeOverWinE = true;
+        if (SettingsService.Current.TakeOverWinE && !WinEService.IsEnabled())
+        {
+            WinEService.Enable();
+            LogService.Info("Win+E 注册表覆盖项丢失（可能被其他软件删除），已自动恢复");
+        }
         WinEService.SyncRegisteredExe();
         StartupService.SyncRegisteredExe();
         IconService = new IconService();
@@ -121,6 +130,7 @@ public partial class App : Application
         _catcherService.IsEnabled = SettingsService.Current.CatchExplorerWindows;
 
         ApplyTraySetting();
+        ApplyWinEHook();
         RestoreSession(initialArgPath);
 
         _singleInstance.StartListening(path =>
@@ -187,9 +197,22 @@ public partial class App : Application
         if (_catcherService != null)
             _catcherService.IsEnabled = SettingsService.Current.CatchExplorerWindows;
         ApplyTraySetting();
+        ApplyWinEHook();
 
         foreach (var w in _openWindows.ToList())
             w.ApplyLiveSettings();
+    }
+
+    private void ApplyWinEHook()
+    {
+        bool want = SettingsService.Current.TakeOverWinE;
+        if (want && _winEHook == null)
+            _winEHook = new WinEKeyHook(() => Dispatcher.BeginInvoke(() => RouteExternalPathToWindow(string.Empty)));
+        else if (!want && _winEHook != null)
+        {
+            _winEHook.Dispose();
+            _winEHook = null;
+        }
     }
 
     private void ApplyTraySetting()
@@ -234,7 +257,10 @@ public partial class App : Application
 
     private void RouteExternalPathToWindow(string path)
     {
-        var target = _openWindows.FirstOrDefault(w => w.IsActive) ?? _openWindows.LastOrDefault();
+        // 优先已显示的窗口；都关掉了时用后台隐藏待命的那个窗口（见 MainWindow.OnWindowClosing），直接显示即可，无需重新创建
+        var target = _openWindows.FirstOrDefault(w => w.IsActive)
+                     ?? _openWindows.LastOrDefault(w => w.IsVisible)
+                     ?? _openWindows.LastOrDefault();
         if (target != null)
         {
             target.HandleExternalOpenRequest(path);
@@ -264,6 +290,7 @@ public partial class App : Application
         LogService.Info("退出 PureClover");
         _autoSaveTimer.Stop();
         _tray?.Dispose();
+        _winEHook?.Dispose();
         _catcherService?.Dispose();
         _singleInstance?.Dispose();
         base.OnExit(e);

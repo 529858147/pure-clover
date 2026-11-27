@@ -102,7 +102,9 @@ public sealed class AppSettings
     // 所有窗口的会话（第一个为主窗口），每 30 秒及关闭窗口时保存，异常退出也不会全部丢失
     public List<SavedWindowEntry> LastSessionWindows { get; set; } = new();
     public bool KeepRunningInBackground { get; set; } = true;    // 关闭所有窗口后继续在后台运行：Win+E 秒开、自动接管不中断
-    public bool ShowTrayIcon { get; set; }                       // 后台运行时是否在系统托盘显示图标（默认不显示）
+    public bool ShowTrayIcon { get; set; }
+    // 用户是否选择让 Win+E 打开 PureClover。注册表覆盖项可能被其他软件（如卸载 Clover）删掉，启动时据此自动补回
+    public bool TakeOverWinE { get; set; }                       // 后台运行时是否在系统托盘显示图标（默认不显示）
     public List<ClosedTabEntry> RecentlyClosedTabs { get; set; } = new();
     public List<Workspace> Workspaces { get; set; } = new();          // 关闭所有窗口后留在托盘，Win+E 秒开
     public Dictionary<string, FolderVisit> FolderVisits { get; set; } = new(StringComparer.OrdinalIgnoreCase);
