@@ -23,6 +23,14 @@
 
 ## 构建与发布
 
+**GitHub Actions 自动打包**（`.github/workflows/build.yml`）：推送到 `main` 后在 Actions 页面的构建记录里下载产物；推送 `v*` 标签（如 `git tag v1.3.0; git push origin v1.3.0`）时自动创建 Release，附两个压缩包：
+
+- `PureClover-<版本>-win-x64.zip`：约 0.6 MB，需要本机已装 .NET 9 Desktop Runtime；
+- `PureClover-<版本>-win-x64-standalone.zip`：约 60 MB，自带运行时，解压即用。
+
+本地安装到固定目录并创建开始菜单快捷方式：`.\publish.ps1`（默认 `D:\soft\PureClover`）。
+
+
 ```powershell
 # 编译调试版
 dotnet build
