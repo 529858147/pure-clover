@@ -105,7 +105,8 @@ public partial class SettingsWindow : Window
         ChkCatchExplorer.IsChecked = s.CatchExplorerWindows;
         ChkRunAtStartup.IsChecked = StartupService.IsEnabled();
         ChkWinE.IsChecked = WinEService.IsEnabled();
-        ChkKeepInTray.IsChecked = s.KeepRunningInTray;
+        ChkKeepInBackground.IsChecked = s.KeepRunningInBackground;
+        ChkShowTrayIcon.IsChecked = s.ShowTrayIcon;
         TxtDefaultPath.Text = s.DefaultNewTabPath;
 
         SelectComboByTag(CmbTheme, ((int)s.ThemeMode).ToString());
@@ -352,7 +353,8 @@ public partial class SettingsWindow : Window
         if (CmbBookmarkOpenMode.SelectedItem is ComboBoxItem bmItem && int.TryParse(bmItem.Tag?.ToString(), out int bm))
             s.BookmarkOpenMode = (BookmarkOpenMode)bm;
         s.BookmarkReuseExistingTab = ChkBookmarkReuseTab.IsChecked == true;
-        s.KeepRunningInTray = ChkKeepInTray.IsChecked == true;
+        s.KeepRunningInBackground = ChkKeepInBackground.IsChecked == true;
+        s.ShowTrayIcon = ChkShowTrayIcon.IsChecked == true;
 
         // 保存终端顺序与启用状态
         s.Terminals = _terminalRows.Select(r => r.Profile.Clone()).ToList();

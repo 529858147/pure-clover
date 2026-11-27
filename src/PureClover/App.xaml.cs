@@ -194,13 +194,15 @@ public partial class App : Application
 
     private void ApplyTraySetting()
     {
-        bool keep = SettingsService.Current.KeepRunningInTray;
+        bool keep = SettingsService.Current.KeepRunningInBackground;
         ShutdownMode = keep ? ShutdownMode.OnExplicitShutdown : ShutdownMode.OnLastWindowClose;
-        if (keep && _tray == null)
+        // 后台运行不依赖托盘图标：没有图标时用 Win+E、开始菜单再次启动 PureClover 唤出窗口，用菜单里的“退出 PureClover”结束
+        bool showIcon = keep && SettingsService.Current.ShowTrayIcon;
+        if (showIcon && _tray == null)
         {
             _tray = new TrayIconService(() => ShowOrCreateWindow(), () => ShowOrCreateWindow().OpenSettingsFromTray(), ExitApplication);
         }
-        else if (!keep && _tray != null)
+        else if (!showIcon && _tray != null)
         {
             _tray.Dispose();
             _tray = null;
@@ -222,7 +224,8 @@ public partial class App : Application
         return win;
     }
 
-    private void ExitApplication()
+    /// <summary>完全退出（包括后台运行）：保存会话后结束进程。</summary>
+    internal void ExitApplication()
     {
         SaveSession(_openWindows);
         _isExiting = true;

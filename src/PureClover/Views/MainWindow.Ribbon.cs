@@ -202,6 +202,7 @@ public partial class MainWindow
         menu.Items.Add(MakeMenuItem("PureClover 设置...", () => OpenSettingsDialog(initialTabIndex: 0)));
         menu.Items.Add(new Separator());
         menu.Items.Add(MakeMenuItem("关闭", Close));
+        menu.Items.Add(MakeMenuItem("退出 PureClover（停止后台运行）", _app.ExitApplication));
         menu.IsOpen = true;
     }
 

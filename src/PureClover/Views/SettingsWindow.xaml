@@ -79,7 +79,11 @@
                         <StackPanel Margin="2,0,0,12">
                             <CheckBox x:Name="ChkCatchExplorer" Content="自动接管系统新打开的文件夹窗口（无 DLL 注入）" Margin="0,4" Foreground="{DynamicResource PrimaryText}"/>
                             <CheckBox x:Name="ChkRunAtStartup" Content="开机自动启动 PureClover" Margin="0,4" Foreground="{DynamicResource PrimaryText}"/>
-                            <CheckBox x:Name="ChkKeepInTray" Content="关闭所有窗口后保留在系统托盘（Win+E 秒开，右键托盘图标可退出）" Margin="0,4"
+                            <CheckBox x:Name="ChkKeepInBackground" Content="关闭所有窗口后继续在后台运行（Win+E 秒开，自动接管不中断）" Margin="0,4"
+                                      Foreground="{DynamicResource PrimaryText}"/>
+                            <CheckBox x:Name="ChkShowTrayIcon" Content="后台运行时在系统托盘显示图标" Margin="22,4,0,4"
+                                      IsEnabled="{Binding IsChecked, ElementName=ChkKeepInBackground}"
+                                      ToolTip="不显示图标也会在后台运行；需要完全退出时用左上角菜单或“文件”菜单里的“退出 PureClover”"
                                       Foreground="{DynamicResource PrimaryText}"/>
                             <CheckBox x:Name="ChkWinE" Content="按 Win+E 打开 PureClover（代替系统资源管理器；已运行时在当前窗口新建标签）" Margin="0,4"
                                       Foreground="{DynamicResource PrimaryText}"

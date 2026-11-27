@@ -3,11 +3,11 @@
   发布 PureClover 正式版（单文件，依赖本机 .NET 9 桌面运行时）并安装到固定目录。
 
 .EXAMPLE
-  .\publish.ps1                       # 安装到 D:\soft\PureClover，并创建开始菜单快捷方式
+  .\publish.ps1                       # 安装到 D:\soft\pure-clover，并创建开始菜单快捷方式
   .\publish.ps1 -InstallDir E:\tools\PureClover -NoShortcut
 #>
 param(
-    [string]$InstallDir = 'D:\soft\PureClover',
+    [string]$InstallDir = 'D:\soft\pure-clover',
     [switch]$NoShortcut
 )
 $ErrorActionPreference = 'Stop'
@@ -22,7 +22,7 @@ if ($LASTEXITCODE -ne 0) { throw 'dotnet publish 失败' }
 $running = Get-Process PureClover -ErrorAction SilentlyContinue |
     Where-Object { $_.Path -and $_.Path.StartsWith($InstallDir, [StringComparison]::OrdinalIgnoreCase) }
 # 注意：PowerShell 把中文弯引号也当作字符串定界符，提示文字里不要用
-if ($running) { throw '安装目录中的 PureClover 正在运行，请先在托盘图标上右键选择 [退出] 后再执行' }
+if ($running) { throw '安装目录中的 PureClover 正在运行（含后台运行），请先用左上角菜单的 [退出 PureClover] 退出后再执行' }
 
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 Copy-Item (Join-Path $out 'PureClover.exe') $InstallDir -Force

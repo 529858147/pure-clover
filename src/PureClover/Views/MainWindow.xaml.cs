@@ -1762,7 +1762,8 @@ public partial class MainWindow : Window
         menu.Items.Add(MakeMenuItem(_settingsService.Current.CatchExplorerWindows ? "关闭系统窗口自动接管" : "开启系统窗口自动接管（无注入）", () => OnToggleCatchExplorerClick(this, new RoutedEventArgs())));
         menu.Items.Add(new Separator());
         menu.Items.Add(MakeMenuItem("设置...", () => OnOpenSettingsClick(this, new RoutedEventArgs())));
-        menu.Items.Add(MakeMenuItem("退出", Close));
+        menu.Items.Add(MakeMenuItem("关闭窗口", Close));
+        menu.Items.Add(MakeMenuItem("退出 PureClover（停止后台运行）", _app.ExitApplication));
         menu.IsOpen = true;
     }
 
