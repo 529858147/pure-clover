@@ -11,6 +11,8 @@
         Background="{DynamicResource SurfaceBackground}"
         Foreground="{DynamicResource PrimaryText}"
         FontFamily="Microsoft YaHei UI, Segoe UI"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
         StateChanged="OnWindowStateChanged"
         Closing="OnWindowClosing">
 
@@ -49,6 +51,36 @@
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.32"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 标签上的关闭按钮：圆形中性灰悬停，与 Chrome / Clover 一致 -->
+        <Style x:Key="TabCloseButton" TargetType="Button">
+            <Setter Property="Width" Value="16"/>
+            <Setter Property="Height" Value="16"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="7"/>
+            <Setter Property="Content" Value="&#xE8BB;"/>
+            <Setter Property="Cursor" Value="Arrow"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CaptionHoverBackground}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CaptionPressedBackground}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -137,12 +169,12 @@
                         Background="{DynamicResource TabBorderBrush}"/>
 
                 <!-- 左上角四叶草主菜单按钮 -->
-                <Button x:Name="CloverMenuBtn" Width="32" Height="28" Margin="4,2,2,2"
+                <!-- 与标签同高、底对齐，图标取 ico 里与当前 DPI 匹配的那一帧，避免缩放发虚 -->
+                <Button x:Name="CloverMenuBtn" Width="30" Height="26" Margin="6,0,4,1" VerticalAlignment="Bottom"
                         shell:WindowChrome.IsHitTestVisibleInChrome="True"
                         Click="OnCloverMenuClick" ToolTip="PureClover 主菜单"
                         Style="{StaticResource ToolIconButton}">
-                    <Image Source="pack://application:,,,/Assets/PureClover.ico" Width="17" Height="17"
-                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <Image x:Name="AppMenuIcon" Width="16" Height="16"/>
                 </Button>
 
                 <!-- 标签条 + 斜角新建按钮（裁剪溢出，避免标签过多时盖住右侧窗口按钮） -->
@@ -163,19 +195,20 @@
                                    Fill="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
                     </Canvas>
 
-                    <Button x:Name="NewTabBtn" Grid.Column="1" Width="28" Height="18" Margin="4,0,0,4"
+                    <Button x:Name="NewTabBtn" Grid.Column="1" Width="28" Height="17" Margin="3,0,0,5" VerticalAlignment="Bottom"
                             shell:WindowChrome.IsHitTestVisibleInChrome="True"
                             Click="OnNewTabClick" ToolTip="新建标签页 (Ctrl+T)" Cursor="Hand" FocusVisualStyle="{x:Null}">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
                                 <Grid>
+                                    <!-- 与标签相同斜度的小梯形；横线落在半像素上，1px 描边才清晰 -->
                                     <Path x:Name="NewTabBg"
-                                          Data="M 0,16 L 4,2 Q 5,0 7,0 L 21,0 Q 23,0 24,2 L 28,16 Q 28,18 26,18 L 2,18 Q 0,18 0,16 Z"
+                                          Data="M 0.5,16.5 L 4,1.9 Q 4.4,0.5 5.9,0.5 L 22.1,0.5 Q 23.6,0.5 24,1.9 L 27.5,16.5 Z"
                                           Fill="{DynamicResource TabInactiveBackground}"
                                           Stroke="{DynamicResource TabBorderBrush}" StrokeThickness="1"/>
-                                    <TextBlock Text="+" FontSize="12" FontWeight="SemiBold"
+                                    <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="9"
                                                Foreground="{DynamicResource SecondaryText}"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/>
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Grid>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
@@ -243,7 +276,7 @@
                                         MouseRightButtonUp="OnTerminalDropdownRightClick"
                                         ToolTip="在此处打开首选终端">
                                     <Grid>
-                                        <Image x:Name="ImgPrimaryTerminal" Width="14" Height="14" Visibility="Collapsed"
+                                        <Image x:Name="ImgPrimaryTerminal" Width="16" Height="16" Visibility="Collapsed"
                                                RenderOptions.BitmapScalingMode="HighQuality"/>
                                         <TextBlock x:Name="TxtPrimaryTerminalGlyph" Text="&#xE756;"
                                                    FontFamily="Segoe MDL2 Assets" FontSize="12"
@@ -308,7 +341,7 @@
                             </Grid.ColumnDefinitions>
 
                             <!-- 当前目录小图标 -->
-                            <Image x:Name="CurrentPathIcon" Width="15" Height="15" Margin="6,0,2,0"
+                            <Image x:Name="CurrentPathIcon" Width="16" Height="16" Margin="6,0,2,0"
                                    MouseLeftButtonDown="OnAddressBlankClick"
                                    VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
 

@@ -8,7 +8,9 @@
         ResizeMode="NoResize"
         Background="{DynamicResource SurfaceBackground}"
         Foreground="{DynamicResource PrimaryText}"
-        FontFamily="Microsoft YaHei UI, Segoe UI">
+        FontFamily="Microsoft YaHei UI, Segoe UI"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display">
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>

@@ -91,6 +91,7 @@ public partial class MainWindow : Window
             NativeMethods.SetDarkTitleBar(hwnd, ThemeService.IsDarkActive);
             TerminalService.EnsureInitialized(_settingsService.Current);
             InstallThreadMessageHook();
+            AppMenuIcon.Source = LoadAppIconFrame(16);
             InitializeInitialTabs(initialPath, firstTabHistory);
             UpdatePrimaryTerminalButtonVisual();
             InitializeRibbon();
@@ -888,26 +889,22 @@ public partial class MainWindow : Window
         Panel.SetZIndex(root, active ? 100 : (50 - index));
         WindowChrome.SetIsHitTestVisibleInChrome(root, true);
 
-        // 经典柔和梯形路径：左右斜肩弧度 + 顶部圆角；激活标签底边延展覆盖基线无缝融合
-        string geoStr = active
-            ? $"M 0,{h} Q 5,{h} 7,{h - 5} L 12,4 Q 14,0 18,0 L {w - 18},0 Q {w - 14},0 {w - 12},4 L {w - 7},{h - 5} Q {w - 5},{h} {w},{h} Z"
-            : $"M 1,{h - 1} Q 6,{h - 1} 8,{h - 5} L 12,4 Q 14,1 18,1 L {w - 18},1 Q {w - 14},1 {w - 12},4 L {w - 8},{h - 5} Q {w - 6},{h - 1} {w - 1},{h - 1} Z";
-
         var bgPath = new System.Windows.Shapes.Path
         {
-            Data = Geometry.Parse(geoStr),
+            Data = Geometry.Parse(BuildTabOutline(w, active ? h : h - 1)),
             Fill = (Brush)FindResource(active ? "TabActiveBackground" : "TabInactiveBackground"),
             Stroke = (Brush)FindResource("TabBorderBrush"),
-            StrokeThickness = 1
+            StrokeThickness = 1,
+            StrokeLineJoin = PenLineJoin.Round
         };
         root.Children.Add(bgPath);
 
-        // 激活标签覆盖底部 1px 描边，与书签栏无缝连接
+        // 激活标签盖住标签栏底部的 1px 基线，与下方书签栏连成一体
         if (active)
         {
             var bottomMask = new Border
             {
-                Height = 2,
+                Height = 1,
                 Margin = new Thickness(4, 0, 4, 0),
                 VerticalAlignment = VerticalAlignment.Bottom,
                 Background = (Brush)FindResource("TabActiveBackground")
@@ -978,7 +975,7 @@ public partial class MainWindow : Window
         // 内容布局
         var content = new Grid
         {
-            Margin = iconOnly ? new Thickness(14, 1, 14, 0) : new Thickness(16, 1, 13, 0)
+            Margin = iconOnly ? new Thickness(13, 1, 13, 0) : new Thickness(15, 1, 12, 0)
         };
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         if (!iconOnly)
@@ -990,8 +987,8 @@ public partial class MainWindow : Window
         var iconImg = new Image
         {
             Source = tab.Icon,
-            Width = 14,
-            Height = 14,
+            Width = 16,
+            Height = 16,
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center
         };
@@ -1006,7 +1003,7 @@ public partial class MainWindow : Window
                 FontSize = 12,
                 Foreground = (Brush)FindResource(tab == _activeTab ? "PrimaryText" : "SecondaryText"),
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(5, 0, 3, 0),
+                Margin = new Thickness(6, 0, 4, 1),
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
             Grid.SetColumn(title, 1);
@@ -1014,13 +1011,8 @@ public partial class MainWindow : Window
 
             var closeBtn = new Button
             {
-                Content = "\uE8BB",
-                FontFamily = new FontFamily("Segoe MDL2 Assets"),
-                FontSize = 8,
-                Width = 16,
-                Height = 16,
                 VerticalAlignment = VerticalAlignment.Center,
-                Style = (Style)FindResource("ToolIconButton"),
+                Style = (Style)FindResource("TabCloseButton"),
                 ToolTip = "关闭标签页 (Ctrl+W)"
             };
             closeBtn.Click += (_, e) =>
@@ -1034,6 +1026,37 @@ public partial class MainWindow : Window
 
         root.Children.Add(content);
         return root;
+    }
+
+    /// <summary>
+    /// 标签轮廓（Chrome / Clover 式梯形，底部不闭合）。水平线落在 0.5 像素上，1px 描边落在整像素内，
+    /// 不会因为跨两个像素而发灰发糊；底部两侧是外翻的小圆脚，与相邻标签自然衔接。
+    /// </summary>
+    private static string BuildTabOutline(double w, double bottom)
+    {
+        const double slant = 11;   // 底边外侧到顶边内侧的水平距离
+        const double r = 3;        // 顶部圆角
+        string F(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        return $"M 0,{F(bottom)} Q 3,{F(bottom)} 3.8,{F(bottom - 3)} " +
+               $"L {F(slant - 1.4)},{F(r + 0.2)} Q {F(slant)},0.5 {F(slant + r)},0.5 " +
+               $"L {F(w - slant - r)},0.5 Q {F(w - slant)},0.5 {F(w - slant + 1.4)},{F(r + 0.2)} " +
+               $"L {F(w - 3.8)},{F(bottom - 3)} Q {F(w - 3)},{F(bottom)} {F(w)},{F(bottom)}";
+    }
+
+    /// <summary>从程序图标里取与目标尺寸（按当前 DPI 换算成像素）最接近的那一帧，直接显示不缩放才清晰。</summary>
+    private ImageSource LoadAppIconFrame(double dipSize)
+    {
+        double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        int wanted = (int)Math.Round(dipSize * scale);
+        var decoder = new System.Windows.Media.Imaging.IconBitmapDecoder(
+            new Uri("pack://application:,,,/Assets/PureClover.ico"),
+            System.Windows.Media.Imaging.BitmapCreateOptions.None,
+            System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
+        return decoder.Frames
+            .OrderBy(f => f.PixelWidth >= wanted ? 0 : 1)        // 优先不小于目标的帧（缩小比放大清晰）
+            .ThenBy(f => Math.Abs(f.PixelWidth - wanted))
+            .ThenByDescending(f => f.Format.BitsPerPixel)
+            .First();
     }
 
     private ContextMenu BuildTabContextMenu(TabItemViewModel tab)
@@ -1071,7 +1094,7 @@ public partial class MainWindow : Window
                 var sub = MakeMenuItem(captured.Name, () => LaunchTerminal(captured, tab.Path));
                 var termIcon = _iconService.GetIconForPath(captured.ExecutablePath);
                 if (termIcon != null)
-                    sub.Icon = new Image { Source = termIcon, Width = 14, Height = 14 };
+                    sub.Icon = new Image { Source = termIcon, Width = 16, Height = 16 };
                 moreMenu.Items.Add(sub);
             }
             menu.Items.Add(moreMenu);
@@ -1137,9 +1160,9 @@ public partial class MainWindow : Window
             panel.Children.Add(new Image
             {
                 Source = item.Icon,
-                Width = 14,
-                Height = 14,
-                Margin = new Thickness(0, 0, 4, 0),
+                Width = 16,
+                Height = 16,
+                Margin = new Thickness(0, 0, 5, 0),
                 VerticalAlignment = VerticalAlignment.Center
             });
         }
@@ -1275,7 +1298,7 @@ public partial class MainWindow : Window
         {
             Header = item.Name,
             ToolTip = item.IsFolder ? null : item.Path,
-            Icon = item.Icon != null ? new Image { Source = item.Icon, Width = 14, Height = 14 } : null
+            Icon = item.Icon != null ? new Image { Source = item.Icon, Width = 16, Height = 16 } : null
         };
         if (item.IsFolder)
         {
