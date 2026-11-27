@@ -4,3 +4,4 @@ publish/
 .vs/
 *.user
 *.suo
+tools/icon-preview.png

@@ -11,7 +11,7 @@
     <RootNamespace>PureClover</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\PureClover.ico</ApplicationIcon>
-    <Version>1.3.5</Version>
+    <Version>1.3.6</Version>
     <Product>PureClover</Product>
     <Description>100% 离线纯净 Windows 资源管理器多标签与书签工具</Description>
   </PropertyGroup>
