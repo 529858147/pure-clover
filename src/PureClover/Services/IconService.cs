@@ -31,6 +31,23 @@ internal sealed class IconService
 
         return _cache.GetOrAdd(path, p =>
         {
+            // 应用商店应用的执行别名（Windows Terminal 的 wt.exe 等）：取应用本身的图标，而不是通用 exe 图标
+            if (AppExecutionAlias.TryGetAumid(p) is { } aumid)
+            {
+                IntPtr appPidl = AppExecutionAlias.GetAppsFolderPidl(aumid);
+                if (appPidl != IntPtr.Zero)
+                {
+                    try
+                    {
+                        if (TryIconFromPidl(appPidl) is { } appIcon) return appIcon;
+                    }
+                    finally
+                    {
+                        ShellPidl.Free(appPidl);
+                    }
+                }
+            }
+
             var shfi = new NativeMethods.SHFILEINFO();
             uint flags = NativeMethods.SHGFI_ICON | NativeMethods.SHGFI_SMALLICON;
             IntPtr res = NativeMethods.SHGetFileInfo(p, 0, ref shfi, (uint)Marshal.SizeOf(shfi), flags);
@@ -41,20 +58,15 @@ internal sealed class IconService
         });
     }
 
-    public ImageSource? GetIconForPidl(IntPtr pidl, string fallbackPath)
+    public ImageSource? GetIconForPidl(IntPtr pidl, string fallbackPath) =>
+        (pidl != IntPtr.Zero ? TryIconFromPidl(pidl) : null) ?? GetIconForPath(fallbackPath);
+
+    private static ImageSource? TryIconFromPidl(IntPtr pidl)
     {
-        if (pidl != IntPtr.Zero)
-        {
-            var shfi = new NativeMethods.SHFILEINFO();
-            uint flags = NativeMethods.SHGFI_ICON | NativeMethods.SHGFI_SMALLICON | NativeMethods.SHGFI_PIDL;
-            IntPtr res = NativeMethods.SHGetFileInfo(pidl, 0, ref shfi, (uint)Marshal.SizeOf(shfi), flags);
-            if (res != IntPtr.Zero && shfi.hIcon != IntPtr.Zero)
-            {
-                var img = HIconToImageSource(shfi.hIcon);
-                if (img != null) return img;
-            }
-        }
-        return GetIconForPath(fallbackPath);
+        var shfi = new NativeMethods.SHFILEINFO();
+        uint flags = NativeMethods.SHGFI_ICON | NativeMethods.SHGFI_SMALLICON | NativeMethods.SHGFI_PIDL;
+        IntPtr res = NativeMethods.SHGetFileInfo(pidl, 0, ref shfi, (uint)Marshal.SizeOf(shfi), flags);
+        return res != IntPtr.Zero && shfi.hIcon != IntPtr.Zero ? HIconToImageSource(shfi.hIcon) : null;
     }
 
     private static ImageSource? HIconToImageSource(IntPtr hIcon)
