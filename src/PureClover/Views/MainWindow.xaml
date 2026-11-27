@@ -1,0 +1,458 @@
+<Window x:Class="PureClover.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="PureClover"
+        Icon="pack://application:,,,/Assets/PureClover.ico"
+        Width="1220" Height="780"
+        MinWidth="760" MinHeight="480"
+        WindowStyle="None"
+        AllowsTransparency="False"
+        Background="{DynamicResource SurfaceBackground}"
+        Foreground="{DynamicResource PrimaryText}"
+        FontFamily="Microsoft YaHei UI, Segoe UI"
+        StateChanged="OnWindowStateChanged"
+        Closing="OnWindowClosing">
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome x:Name="ChromeSettings" CaptionHeight="34"
+                            ResizeBorderThickness="6"
+                            CornerRadius="0"
+                            GlassFrameThickness="0,0,0,1"
+                            UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <Style x:Key="ToolIconButton" TargetType="Button">
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="3">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBackground}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PressedBackground}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.32"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CaptionButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="42"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CaptionHoverBackground}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CaptionPressedBackground}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CaptionCloseButtonStyle" TargetType="Button" BasedOn="{StaticResource CaptionButtonStyle}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DangerHoverBrush}"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border x:Name="RootBorder" BorderBrush="{DynamicResource TabBorderBrush}" BorderThickness="1"
+            Background="{DynamicResource SurfaceBackground}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <!-- 0: 融合梯形标签栏；还原状态下标签上方留 7px 可拖动窗口的空白（与 Chrome 一致），最大化时收起 -->
+                <RowDefinition x:Name="TitleRow" Height="34"/>
+                <!-- 1: 书签栏 -->
+                <RowDefinition Height="Auto"/>
+                <!-- 2: Ribbon 选项卡行（文件 / 主页 / 共享 / 查看），与系统资源管理器折叠状态一致 -->
+                <RowDefinition Height="Auto"/>
+                <!-- 3: Ribbon 固定展开时的面板 -->
+                <RowDefinition Height="Auto"/>
+                <!-- 4: 导航 + 面包屑地址栏 + 搜索框 -->
+                <RowDefinition Height="32"/>
+                <!-- 5: 原生 IExplorerBrowser 内容区（自带原生底部状态栏） -->
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- ==================== Row 0: 融合标题栏与梯形标签栏 ==================== -->
+            <Grid x:Name="TitleBarGrid" Grid.Row="0" Background="{DynamicResource TitleBarBackground}"
+                  PreviewMouseWheel="OnTabBarMouseWheel"
+                  MouseLeftButtonDown="OnTitleBarMouseDown">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- 底部 1px 细腻基线（激活标签会覆盖此基线形成无缝融合） -->
+                <Border Grid.ColumnSpan="3" VerticalAlignment="Bottom" Height="1"
+                        Background="{DynamicResource TabBorderBrush}"/>
+
+                <!-- 左上角四叶草主菜单按钮 -->
+                <Button x:Name="CloverMenuBtn" Width="32" Height="28" Margin="4,2,2,2"
+                        shell:WindowChrome.IsHitTestVisibleInChrome="True"
+                        Click="OnCloverMenuClick" ToolTip="PureClover 主菜单"
+                        Style="{StaticResource ToolIconButton}">
+                    <Image Source="pack://application:,,,/Assets/PureClover.ico" Width="17" Height="17"
+                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+
+                <!-- 标签条 + 斜角新建按钮（裁剪溢出，避免标签过多时盖住右侧窗口按钮） -->
+                <Grid x:Name="TabStripHost" Grid.Column="1" VerticalAlignment="Bottom" Height="27" ClipToBounds="True">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel x:Name="TabStripPanel" Grid.Column="0" Orientation="Horizontal"
+                                VerticalAlignment="Bottom"
+                                shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
+
+                    <!-- 其他窗口的标签拖到这里合并时的插入位置提示 -->
+                    <Canvas Grid.ColumnSpan="3" IsHitTestVisible="False" Panel.ZIndex="2000">
+                        <Rectangle x:Name="TabMergeIndicator" Width="3" Height="21" Canvas.Top="4" RadiusX="1.5" RadiusY="1.5"
+                                   Fill="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
+                    </Canvas>
+
+                    <Button x:Name="NewTabBtn" Grid.Column="1" Width="28" Height="18" Margin="4,0,0,4"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True"
+                            Click="OnNewTabClick" ToolTip="新建标签页 (Ctrl+T)" Cursor="Hand" FocusVisualStyle="{x:Null}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Grid>
+                                    <Path x:Name="NewTabBg"
+                                          Data="M 0,16 L 4,2 Q 5,0 7,0 L 21,0 Q 23,0 24,2 L 28,16 Q 28,18 26,18 L 2,18 Q 0,18 0,16 Z"
+                                          Fill="{DynamicResource TabInactiveBackground}"
+                                          Stroke="{DynamicResource TabBorderBrush}" StrokeThickness="1"/>
+                                    <TextBlock Text="+" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource SecondaryText}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/>
+                                </Grid>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="NewTabBg" Property="Fill" Value="{DynamicResource TabHoverBackground}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </Grid>
+
+                <!-- 右侧原生风格窗口控制按钮 -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+                    <Button Style="{StaticResource CaptionButtonStyle}" Content="&#xE921;" Click="OnMinimizeClick" ToolTip="最小化"/>
+                    <Button x:Name="MaxRestoreBtn" Style="{StaticResource CaptionButtonStyle}" Content="&#xE922;" Click="OnMaximizeRestoreClick" ToolTip="最大化"/>
+                    <Button Style="{StaticResource CaptionCloseButtonStyle}" Content="&#xE8BB;" Click="OnCloseClick" ToolTip="关闭"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- ==================== Row 1: 书签栏（紧贴标签栏，复刻原版 Clover） ==================== -->
+            <Border x:Name="BookmarkBarBorder" Grid.Row="1"
+                    Background="{DynamicResource BookmarkBarBackground}"
+                    BorderBrush="{DynamicResource BorderBrushLight}" BorderThickness="0,0,0,1"
+                    Padding="6,2" MinHeight="27"
+                    AllowDrop="True" DragOver="OnBookmarkBarDragOver" Drop="OnBookmarkBarDrop"
+                    MouseRightButtonUp="OnBookmarkBarRightClick"
+                    MouseLeftButtonDown="OnBlankChromeMouseDown">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <WrapPanel x:Name="BookmarkBarPanel" Orientation="Horizontal" VerticalAlignment="Center"/>
+
+                    <Button x:Name="BtnOtherBookmarks" Grid.Column="1" Visibility="Collapsed"
+                            Height="22" Padding="8,0" Margin="6,0,0,0"
+                            Background="Transparent" Foreground="{DynamicResource SecondaryText}" BorderThickness="0"
+                            Cursor="Hand" Click="OnOtherBookmarksClick">
+                        <TextBlock Text="其他书签 ▾" FontSize="11.5"/>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- ==================== Row 2: Ribbon 选项卡行 ==================== -->
+            <Border x:Name="RibbonTabRow" Grid.Row="2" Height="25" MouseLeftButtonDown="OnBlankChromeMouseDown"
+                    Background="{DynamicResource SurfaceBackground}"
+                    BorderBrush="{DynamicResource BorderBrushLight}" BorderThickness="0,0,0,1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel x:Name="RibbonTabsPanel" Orientation="Horizontal"/>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,4,0">
+                        <!-- 终端拆分按钮（左侧直接打开首选项，右侧下拉选择其他终端） -->
+                        <Border x:Name="TerminalSplitBorder" Height="21" Margin="2,0,4,0" CornerRadius="3"
+                                BorderBrush="{DynamicResource BorderBrushLight}" BorderThickness="1"
+                                Background="Transparent">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="BtnTerminalPrimary" Width="24" Height="19"
+                                        Style="{StaticResource ToolIconButton}" Click="OnOpenPrimaryTerminalClick"
+                                        MouseRightButtonUp="OnTerminalDropdownRightClick"
+                                        ToolTip="在此处打开首选终端">
+                                    <Grid>
+                                        <Image x:Name="ImgPrimaryTerminal" Width="14" Height="14" Visibility="Collapsed"
+                                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        <TextBlock x:Name="TxtPrimaryTerminalGlyph" Text="&#xE756;"
+                                                   FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Button>
+                                <Border Width="1" Margin="0,3" Background="{DynamicResource BorderBrushLight}"/>
+                                <Button x:Name="BtnTerminalDropdown" Width="15" Height="19"
+                                        Style="{StaticResource ToolIconButton}" Content="&#xE70D;" FontSize="8"
+                                        Click="OnOpenTerminalDropdownClick" ToolTip="选择其他终端或配置首选项"/>
+                            </StackPanel>
+                        </Border>
+                        <Button x:Name="BtnRibbonPin" Style="{StaticResource ToolIconButton}" Width="24" Height="21" FontSize="10"
+                                Content="&#xE70D;" Click="OnRibbonPinClick" ToolTip="展开功能区 (Ctrl+F1)"/>
+                    </StackPanel>
+
+                    <!-- 折叠状态下点击选项卡弹出的面板 -->
+                    <Popup x:Name="RibbonPopup" PlacementTarget="{Binding ElementName=RibbonTabRow}" Placement="Bottom"
+                           StaysOpen="False" AllowsTransparency="True" Closed="OnRibbonPopupClosed">
+                        <Border x:Name="RibbonPopupHost" MinWidth="400"
+                                Background="{DynamicResource SurfaceBackground}"
+                                BorderBrush="{DynamicResource TabBorderBrush}" BorderThickness="1,0,1,1"/>
+                    </Popup>
+                </Grid>
+            </Border>
+
+            <!-- ==================== Row 3: Ribbon 固定展开面板 ==================== -->
+            <Border x:Name="RibbonInlineHost" Grid.Row="3" Visibility="Collapsed"
+                    Background="{DynamicResource SurfaceBackground}"
+                    BorderBrush="{DynamicResource BorderBrushLight}" BorderThickness="0,0,0,1"/>
+
+            <!-- ==================== Row 4: 导航 + 面包屑地址栏 + 搜索框 ==================== -->
+            <Border Grid.Row="4" Background="{DynamicResource SurfaceBackground}"
+                    BorderBrush="{DynamicResource BorderBrushLight}" BorderThickness="0,0,0,1" Padding="4,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="230"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 左侧导航按钮（Segoe MDL2 Assets 原生系统图标） -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,4,0">
+                        <Button x:Name="BtnBack" Style="{StaticResource ToolIconButton}" Content="&#xE72B;" Click="OnBackClick" ToolTip="后退 (Alt+← / Backspace)"/>
+                        <Button x:Name="BtnForward" Style="{StaticResource ToolIconButton}" Content="&#xE72A;" Click="OnForwardClick" ToolTip="前进 (Alt+→)"/>
+                        <Button x:Name="BtnRecentLocations" Style="{StaticResource ToolIconButton}" Width="14" FontSize="8"
+                                Content="&#xE70D;" Click="OnRecentLocationsClick" ToolTip="最近浏览的位置"/>
+                        <Button x:Name="BtnUp" Style="{StaticResource ToolIconButton}" Content="&#xE74A;" Click="OnUpClick" ToolTip="上移一级 (Alt+↑)"/>
+                    </StackPanel>
+
+                    <!-- 交互式面包屑地址栏 -->
+                    <Border x:Name="AddressBarBorder" Grid.Column="1" Height="24" Margin="2,0,6,0"
+                            Background="{DynamicResource AddressBarBackground}"
+                            BorderBrush="{DynamicResource BorderBrushLight}" BorderThickness="1" CornerRadius="0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- 当前目录小图标 -->
+                            <Image x:Name="CurrentPathIcon" Width="15" Height="15" Margin="6,0,2,0"
+                                   MouseLeftButtonDown="OnAddressBlankClick"
+                                   VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+
+                            <!-- 面包屑层 -->
+                            <Grid x:Name="BreadcrumbLayer" Grid.Column="1" Background="Transparent" Cursor="IBeam"
+                                  PreviewMouseLeftButtonDown="OnAddressBlankClick">
+                                <ScrollViewer x:Name="BreadcrumbScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                                              Margin="2,0">
+                                    <StackPanel x:Name="BreadcrumbPanel" Orientation="Horizontal" VerticalAlignment="Center"/>
+                                </ScrollViewer>
+                            </Grid>
+
+                            <!-- 编辑输入框层 -->
+                            <TextBox x:Name="AddressTextBox" Grid.Column="1" Visibility="Collapsed"
+                                     IsInactiveSelectionHighlightEnabled="True"
+                                     Background="{DynamicResource AddressBarFocusBackground}"
+                                     Foreground="{DynamicResource PrimaryText}"
+                                     CaretBrush="{DynamicResource PrimaryText}"
+                                     BorderThickness="0" Padding="4,0"
+                                     VerticalContentAlignment="Center" FontSize="12"
+                                     PreviewKeyDown="OnAddressTextBoxKeyDown"
+                                     TextChanged="OnAddressTextChanged"
+                                     LostKeyboardFocus="OnAddressTextBoxLostFocus"/>
+
+                            <!-- 星标收藏 -->
+                            <Button x:Name="BtnStarBookmark" Grid.Column="2" Width="24" Height="22"
+                                    Style="{StaticResource ToolIconButton}" Content="&#xE734;"
+                                    Click="OnStarBookmarkClick" ToolTip="收藏当前目录到书签栏 (Ctrl+D)"/>
+
+                            <!-- 地址历史下拉 -->
+                            <Button x:Name="BtnAddressHistory" Grid.Column="3" Width="18" Height="22" FontSize="8"
+                                    Style="{StaticResource ToolIconButton}" Content="&#xE70D;"
+                                    Click="OnAddressHistoryClick" ToolTip="以前的位置 (F4)"/>
+
+                            <!-- 刷新 -->
+                            <Button Grid.Column="4" Width="24" Height="22"
+                                    Style="{StaticResource ToolIconButton}" Content="&#xE72C;"
+                                    Click="OnRefreshClick" ToolTip="刷新 (F5)"/>
+
+                            <!-- 输入路径时的子文件夹自动补全 -->
+                            <Popup x:Name="AddressSuggestPopup" PlacementTarget="{Binding ElementName=AddressBarBorder}"
+                                   Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+                                <Border Width="{Binding ActualWidth, ElementName=AddressBarBorder}" MaxHeight="320"
+                                        Background="{DynamicResource SurfaceBackground}"
+                                        BorderBrush="{DynamicResource TabBorderBrush}" BorderThickness="1">
+                                    <ListBox x:Name="AddressSuggestList" BorderThickness="0" Focusable="False"
+                                             Background="{DynamicResource SurfaceBackground}"
+                                             Foreground="{DynamicResource PrimaryText}"
+                                             PreviewMouseLeftButtonUp="OnAddressSuggestClick"/>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </Border>
+
+                    <!-- 右侧：当前目录本地搜索框（复刻原版 Clover 右上搜索框） -->
+                    <Border x:Name="SearchBoxBorder" Grid.Column="2" Height="24" Margin="0,0,6,0"
+                            Background="{DynamicResource AddressBarBackground}"
+                            BorderBrush="{DynamicResource BorderBrushLight}" BorderThickness="1" CornerRadius="0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock x:Name="SearchPlaceholder" Text="在当前目录中搜索"
+                                       FontSize="11.5" Foreground="{DynamicResource MutedText}"
+                                       VerticalAlignment="Center" Margin="7,0,0,0" IsHitTestVisible="False"
+                                       TextTrimming="CharacterEllipsis"/>
+                            <TextBox x:Name="SearchTextBox" Background="Transparent" BorderThickness="0"
+                                     Foreground="{DynamicResource PrimaryText}" CaretBrush="{DynamicResource PrimaryText}"
+                                     Padding="6,0" VerticalContentAlignment="Center" FontSize="12"
+                                     TextChanged="OnSearchTextChanged"
+                                     KeyDown="OnSearchKeyDown"/>
+                            <Button Grid.Column="1" Width="24" Height="22" Style="{StaticResource ToolIconButton}"
+                                    Content="&#xE721;" Click="OnSearchTriggerClick" ToolTip="搜索当前目录 (Enter)"/>
+
+                            <!-- 本地搜索结果悬浮面板 -->
+                            <Popup x:Name="SearchResultsPopup" PlacementTarget="{Binding ElementName=SearchBoxBorder}"
+                                   Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+                                <Border Width="380" MaxHeight="360" Margin="0,2,0,0"
+                                        Background="{DynamicResource SurfaceBackground}"
+                                        BorderBrush="{DynamicResource TabBorderBrush}" BorderThickness="1" CornerRadius="4">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                        </Grid.RowDefinitions>
+                                        <Border Background="{DynamicResource SubtleBackground}" Padding="10,6"
+                                                BorderBrush="{DynamicResource BorderBrushLight}" BorderThickness="0,0,0,1">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Content="&#xE8BB;" Width="20" Height="20"
+                                                        Style="{StaticResource ToolIconButton}" FontSize="9"
+                                                        Click="OnCloseSearchPopupClick"/>
+                                                <TextBlock x:Name="SearchStatusText" FontSize="11.5" Foreground="{DynamicResource SecondaryText}"
+                                                           VerticalAlignment="Center"/>
+                                            </DockPanel>
+                                        </Border>
+                                        <ListBox x:Name="SearchResultsList" Grid.Row="1" BorderThickness="0"
+                                                 Background="{DynamicResource SurfaceBackground}"
+                                                 Foreground="{DynamicResource PrimaryText}"
+                                                 MouseDoubleClick="OnSearchResultDoubleClick">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid Margin="2,3">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <Image Source="{Binding Icon}" Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                                        <StackPanel Grid.Column="1">
+                                                            <TextBlock Text="{Binding Name}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Text="{Binding RelativeDir}" FontSize="10.5" Foreground="{DynamicResource MutedText}" TextTrimming="CharacterEllipsis"/>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </Grid>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </Border>
+
+                </Grid>
+            </Border>
+
+            <!-- ==================== Row 5: 原生 ExplorerBrowser 内容区 ==================== -->
+            <Grid x:Name="BrowserContainer" Grid.Row="5" Background="{DynamicResource SurfaceBackground}">
+                <!-- 双栏：第 0 行是标识当前操作栏的细条（单栏时高度为 0），原生文件视图都放在第 1 行 -->
+                <Grid.RowDefinitions>
+                    <RowDefinition x:Name="PaneIndicatorRow" Height="0"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="LeftPaneColumn" Width="*" MinWidth="0"/>
+                    <ColumnDefinition x:Name="SplitterColumn" Width="0"/>
+                    <ColumnDefinition x:Name="RightPaneColumn" Width="0" MinWidth="0"/>
+                </Grid.ColumnDefinitions>
+                <Rectangle x:Name="LeftPaneIndicator" Grid.Row="0" Grid.Column="0"/>
+                <Rectangle x:Name="RightPaneIndicator" Grid.Row="0" Grid.Column="2"/>
+                <GridSplitter x:Name="PaneSplitter" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Width="5"
+                              HorizontalAlignment="Stretch" ResizeBehavior="PreviousAndNext" Visibility="Collapsed"
+                              Background="{DynamicResource BorderBrushLight}" ToolTip="拖动调整两栏宽度"/>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>
