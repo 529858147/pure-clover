@@ -851,6 +851,8 @@ public partial class MainWindow : Window
     private const double MinTabWidth = 46;
     // 窄于此宽度的普通标签只显示图标（与固定标签同样式），标题放到悬停提示里
     private const double CompactTabWidth = 92;
+    // 不显示标题时，窄于此宽度就放不下“图标 + 关闭”两个位置
+    private const double TwoSlotTabWidth = 62;
 
     private void RebuildTabStrip()
     {
@@ -972,17 +974,21 @@ public partial class MainWindow : Window
             menu.IsOpen = true;
         };
 
-        // 内容布局
+        // 内容布局（与 Chrome 一致）：
+        //  宽：图标 + 标题 + 关闭；窄（不显示标题）：图标 + 关闭；
+        //  特别窄（只放得下一个图标位）：平时显示图标，当前标签或鼠标悬停时换成关闭按钮。固定标签始终只显示图标。
+        bool showTitle = !iconOnly;
+        bool singleSlot = !tab.IsPinned && iconOnly && w < TwoSlotTabWidth;
+        bool hasClose = !tab.IsPinned;
+
         var content = new Grid
         {
-            Margin = iconOnly ? new Thickness(13, 1, 13, 0) : new Thickness(15, 1, 12, 0)
+            Margin = showTitle ? new Thickness(15, 1, 12, 0) : new Thickness(12, 1, 12, 0),
+            HorizontalAlignment = showTitle ? HorizontalAlignment.Stretch : HorizontalAlignment.Center
         };
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        if (!iconOnly)
-        {
-            content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        }
+        content.ColumnDefinitions.Add(new ColumnDefinition { Width = showTitle ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
+        content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var iconImg = new Image
         {
@@ -995,7 +1001,7 @@ public partial class MainWindow : Window
         Grid.SetColumn(iconImg, 0);
         content.Children.Add(iconImg);
 
-        if (!iconOnly)
+        if (showTitle)
         {
             var title = new TextBlock
             {
@@ -1008,10 +1014,14 @@ public partial class MainWindow : Window
             };
             Grid.SetColumn(title, 1);
             content.Children.Add(title);
+        }
 
+        if (hasClose)
+        {
             var closeBtn = new Button
             {
                 VerticalAlignment = VerticalAlignment.Center,
+                Margin = showTitle || singleSlot ? new Thickness(0) : new Thickness(4, 0, 0, 0),
                 Style = (Style)FindResource("TabCloseButton"),
                 ToolTip = "关闭标签页 (Ctrl+W)"
             };
@@ -1020,8 +1030,21 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 CloseTab(tab);
             };
-            Grid.SetColumn(closeBtn, 2);
+            Grid.SetColumn(closeBtn, singleSlot ? 0 : 2);
             content.Children.Add(closeBtn);
+
+            if (singleSlot)
+            {
+                // 一个位置轮流显示：当前标签显示关闭按钮，其他标签悬停时才把图标换成关闭按钮
+                void ShowClose(bool show)
+                {
+                    closeBtn.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+                    iconImg.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+                }
+                ShowClose(tab == _activeTab);
+                root.MouseEnter += (_, _) => ShowClose(true);
+                root.MouseLeave += (_, _) => ShowClose(tab == _activeTab);
+            }
         }
 
         root.Children.Add(content);
